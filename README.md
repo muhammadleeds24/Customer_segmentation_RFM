@@ -1,8 +1,6 @@
 # Customer Segmentation with RFM
 
-Segmenting the customers of a UK online gift retailer by **Recency, Frequency and Monetary value** in SQL, checking the segments with **K-Means clustering**, measuring **cohort retention**, and turning it all into a marketing playbook.
-
-**Status:** Weeks 1–2 complete. Next: interactive dashboard.
+Segmenting the customers of a UK online gift retailer by **Recency, Frequency and Monetary value** in SQL, checking the segments with **K-Means clustering**, measuring **cohort retention**, and turning it all into a marketing playbook and an interactive dashboard.
 
 ## Business problem
 
@@ -44,6 +42,16 @@ After cleaning in SQL: **767,351 lines · 5,838 customers · 36,267 orders · £
 ![Segments: customers vs revenue](reports/figures/03_segments_customers_vs_revenue.png)
 ![Cohort retention](reports/figures/10_cohort_retention.png)
 
+## Dashboard
+
+An interactive Streamlit app with a segment playbook, campaign-list export by segment, cohort retention and customer lookup.
+
+```bash
+streamlit run app/streamlit_app.py
+```
+
+![Dashboard](reports/dashboard/dashboard_segments.png)
+
 ## Approach
 
 1. **SQL (SQLite)**: cleaning rules, business KPIs and RFM scoring with window functions (`CUME_DIST`, `NTILE`), in [`sql/`](sql/)
@@ -51,17 +59,19 @@ After cleaning in SQL: **767,351 lines · 5,838 customers · 36,267 orders · £
    - Recency and Monetary scored by quintile; Frequency by order bands, because 28% of customers have exactly one order
 2. **Python**: K-Means on log-transformed, standardised R/F/M; k chosen with the elbow method and silhouette score
 3. **Cohort analysis**: monthly first-purchase cohorts, tracking repeat orders
+4. **Streamlit dashboard** for the marketing team
 
 ## Project structure
 
 ```
+├── app/streamlit_app.py           # dashboard
 ├── data/
 │   ├── raw/                       # downloaded data (not in git)
 │   └── processed/                 # customer_segments.csv, cohort_retention.csv
 ├── notebooks/
 │   ├── 01_sql_analysis_and_rfm.ipynb
 │   └── 02_clustering_and_cohorts.ipynb
-├── reports/figures
+├── reports/figures, reports/dashboard
 ├── sql/
 │   ├── 01_clean.sql
 │   ├── 02_business_overview.sql
@@ -79,8 +89,9 @@ python -m venv .venv
 pip install -r requirements.txt
 python -m src.get_data             # downloads the data, builds data/retail.db (~2 min)
 jupyter notebook notebooks/        # run 01 then 02
+streamlit run app/streamlit_app.py
 ```
 
 ## Tools
 
-SQL (SQLite, window functions) · Python · pandas · scikit-learn (K-Means) · Matplotlib · Seaborn · Jupyter
+SQL (SQLite, window functions) · Python · pandas · scikit-learn (K-Means) · Matplotlib · Seaborn · Plotly · Streamlit · Jupyter
