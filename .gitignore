@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+*.pyc
+.env
+.streamlit/secrets.toml
+# Large data: recreate with `python -m src.get_data`
+data/raw/
+data/*.db
