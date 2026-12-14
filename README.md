@@ -1,8 +1,8 @@
 # Customer Segmentation with RFM
 
-Segmenting the customers of a UK online gift retailer by **Recency, Frequency and Monetary value** in SQL and turning the segments into a marketing playbook.
+Segmenting the customers of a UK online gift retailer by **Recency, Frequency and Monetary value** in SQL, checking the segments with **K-Means clustering**, measuring **cohort retention**, and turning it all into a marketing playbook.
 
-**Status:** Week 1 complete (SQL cleaning, KPIs, RFM segments). Next: K-Means clustering and cohort retention.
+**Status:** Weeks 1–2 complete. Next: interactive dashboard.
 
 ## Business problem
 
@@ -25,8 +25,8 @@ After cleaning in SQL: **767,351 lines · 5,838 customers · 36,267 orders · £
 | Revenue is highly concentrated | Top 20% of customers = **76.6%** of revenue |
 | Champions are the business | **24%** of customers bring in **70%** of revenue (avg spend £8,197, 16 orders) |
 | A valuable group is slipping away | **At risk:** 697 customers (12%) worth 8% of revenue who averaged 5.5 orders but haven't bought for about a year |
-| The second order is the biggest leak | 28% of customers buy only once |
-| Strong seasonality | Revenue peaks every Sep–Nov (Christmas stock-up) |
+| The second order is the biggest leak | 28% of customers buy only once; only about **1 in 5** new customers order again the next month |
+| Strong seasonality | Revenue and retention peak every Sep–Nov (Christmas stock-up) |
 | Mostly a UK business | UK = 84% of revenue |
 
 | RFM segment | % customers | % revenue | Recommended action |
@@ -39,21 +39,28 @@ After cleaning in SQL: **767,351 lines · 5,838 customers · 36,267 orders · £
 | Potential loyalists | 4.7% | 1.2% | Loyalty offer on the next order |
 | New | 4.1% | 0.5% | Welcome series + second-order incentive |
 
+**K-Means (k = 4, log-scaled R/F/M)** found matching natural groups: VIP (20% of customers, 73.5% of revenue), Lapsed regulars, Active regulars and Lost one-timers. This confirms the rule-based segments.
+
 ![Segments: customers vs revenue](reports/figures/03_segments_customers_vs_revenue.png)
+![Cohort retention](reports/figures/10_cohort_retention.png)
 
 ## Approach
 
 1. **SQL (SQLite)**: cleaning rules, business KPIs and RFM scoring with window functions (`CUME_DIST`, `NTILE`), in [`sql/`](sql/)
    - Removed: rows with no customer, cancellations, purchases reversed by a matching cancellation, non-product codes (postage, fees, vouchers), exact duplicates from overlapping source sheets
    - Recency and Monetary scored by quintile; Frequency by order bands, because 28% of customers have exactly one order
+2. **Python**: K-Means on log-transformed, standardised R/F/M; k chosen with the elbow method and silhouette score
+3. **Cohort analysis**: monthly first-purchase cohorts, tracking repeat orders
+
 ## Project structure
 
 ```
 ├── data/
 │   ├── raw/                       # downloaded data (not in git)
-│   └── processed/                 # rfm_segments.csv
+│   └── processed/                 # customer_segments.csv, cohort_retention.csv
 ├── notebooks/
-│   └── 01_sql_analysis_and_rfm.ipynb
+│   ├── 01_sql_analysis_and_rfm.ipynb
+│   └── 02_clustering_and_cohorts.ipynb
 ├── reports/figures
 ├── sql/
 │   ├── 01_clean.sql
@@ -71,9 +78,9 @@ python -m venv .venv
 .venv\Scripts\activate             # Windows  (macOS/Linux: source .venv/bin/activate)
 pip install -r requirements.txt
 python -m src.get_data             # downloads the data, builds data/retail.db (~2 min)
-jupyter notebook notebooks/01_sql_analysis_and_rfm.ipynb
+jupyter notebook notebooks/        # run 01 then 02
 ```
 
 ## Tools
 
-SQL (SQLite, window functions) · Python · pandas · Matplotlib · Seaborn · Jupyter
+SQL (SQLite, window functions) · Python · pandas · scikit-learn (K-Means) · Matplotlib · Seaborn · Jupyter
