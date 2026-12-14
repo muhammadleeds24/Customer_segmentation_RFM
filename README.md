@@ -1,17 +1,79 @@
 # Customer Segmentation with RFM
 
-Segmenting the customers of a UK online gift retailer by Recency, Frequency and Monetary value in SQL, checking the segments with K-Means clustering, measuring cohort retention, and turning it into a marketing playbook and dashboard.
+Segmenting the customers of a UK online gift retailer by **Recency, Frequency and Monetary value** in SQL and turning the segments into a marketing playbook.
 
-## Plan
+**Status:** Week 1 complete (SQL cleaning, KPIs, RFM segments). Next: K-Means clustering and cohort retention.
 
-| Week | Branch | Scope |
-|---|---|---|
-| 1 | `week-1-sql-rfm` | Data loading, SQL cleaning, business KPIs, RFM scores and segments |
-| 2 | `week-2-clustering-cohorts` | K-Means clustering, segment comparison, cohort retention |
-| 3 | `week-3-dashboard` | Streamlit dashboard with a segment playbook and campaign export |
+## Business problem
 
-Each week is developed on its own branch and merged into `main` through a pull request.
+Not all customers are equally valuable, and treating them all the same wastes marketing budget. The business wants to know:
+- Who are the most valuable customers, and how much do they matter?
+- Who used to buy often but is slipping away?
+- Where in the customer lifecycle are customers lost?
+- What should marketing do for each group?
 
 ## Data
 
-[Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii), UCI Machine Learning Repository.
+[Online Retail II](https://archive.ics.uci.edu/dataset/502/online+retail+ii) (UCI Machine Learning Repository): 1,067,371 transaction lines from a UK online gift retailer, Dec 2009 – Dec 2011, covering invoice, product, quantity, price, customer and country.
+
+After cleaning in SQL: **767,351 lines · 5,838 customers · 36,267 orders · £16.3m revenue.**
+
+## Key findings
+
+| Finding | Detail |
+|---|---|
+| Revenue is highly concentrated | Top 20% of customers = **76.6%** of revenue |
+| Champions are the business | **24%** of customers bring in **70%** of revenue (avg spend £8,197, 16 orders) |
+| A valuable group is slipping away | **At risk:** 697 customers (12%) worth 8% of revenue who averaged 5.5 orders but haven't bought for about a year |
+| The second order is the biggest leak | 28% of customers buy only once |
+| Strong seasonality | Revenue peaks every Sep–Nov (Christmas stock-up) |
+| Mostly a UK business | UK = 84% of revenue |
+
+| RFM segment | % customers | % revenue | Recommended action |
+|---|---|---|---|
+| Champions | 23.8% | 69.7% | Protect: VIP perks, early access, account manager |
+| Loyal | 20.3% | 14.7% | Grow: volume discounts, cross-sell |
+| At risk | 11.9% | 8.2% | Win back before the Sep–Nov season |
+| Hibernating | 28.0% | 4.4% | Low-cost automated email only |
+| Need attention | 7.3% | 1.4% | Re-engage with new-season products |
+| Potential loyalists | 4.7% | 1.2% | Loyalty offer on the next order |
+| New | 4.1% | 0.5% | Welcome series + second-order incentive |
+
+![Segments: customers vs revenue](reports/figures/03_segments_customers_vs_revenue.png)
+
+## Approach
+
+1. **SQL (SQLite)**: cleaning rules, business KPIs and RFM scoring with window functions (`CUME_DIST`, `NTILE`), in [`sql/`](sql/)
+   - Removed: rows with no customer, cancellations, purchases reversed by a matching cancellation, non-product codes (postage, fees, vouchers), exact duplicates from overlapping source sheets
+   - Recency and Monetary scored by quintile; Frequency by order bands, because 28% of customers have exactly one order
+## Project structure
+
+```
+├── data/
+│   ├── raw/                       # downloaded data (not in git)
+│   └── processed/                 # rfm_segments.csv
+├── notebooks/
+│   └── 01_sql_analysis_and_rfm.ipynb
+├── reports/figures
+├── sql/
+│   ├── 01_clean.sql
+│   ├── 02_business_overview.sql
+│   └── 03_rfm.sql
+└── src/
+    ├── get_data.py                # download + load into SQLite
+    └── db.py                      # helpers to run the .sql files
+```
+
+## How to run
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate             # Windows  (macOS/Linux: source .venv/bin/activate)
+pip install -r requirements.txt
+python -m src.get_data             # downloads the data, builds data/retail.db (~2 min)
+jupyter notebook notebooks/01_sql_analysis_and_rfm.ipynb
+```
+
+## Tools
+
+SQL (SQLite, window functions) · Python · pandas · Matplotlib · Seaborn · Jupyter
